@@ -22,6 +22,7 @@ Pick your car and a job, and the app walks you through every step on a 3D model 
 | 1995 GMC Sonoma Extended Cab, 4.3L | Body from a scan, engine bay, underbody, 20 jobs and the wiring | [@RivasMario](https://github.com/RivasMario) |
 | 2023 Ram 1500 Big Horn Crew Cab 4x4, 5.7L HEMI eTorque | The whole truck inside and out, built from published sizes, 28 jobs | The truck’s owner |
 | 2004 Ford Focus C-Max 1.8 | Body, simple cabin, engine bay, suspension and brakes, built from published sizes, 8 jobs | |
+| 2004 Honda Civic 1.6 5-door | Body, simple cabin, engine bay, suspension and brakes, built from published sizes, 10 jobs | |
 
 Have one of these, or any other car? [Add the job it needs next](#add-the-job-your-own-car-needs-next).
 

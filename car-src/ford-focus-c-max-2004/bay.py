@@ -11,13 +11,14 @@ import sys
 sys.path[:0] = ['car-src/tools', 'car-src/ram-1500-2023']
 import shapes as s  # noqa: E402  (the shape tools of the Ram; brings bpy)
 import numpy as np  # noqa: E402
+from engine import block, bolts, loop, pulley  # noqa: E402
 
 m, out = s.m, sys.argv[1]
 os.makedirs(out, exist_ok=True)
 V, box, rod, tube, lathe, one, both = s.V, s.box, s.rod, s.tube, s.lathe, s.one, s.both
 plastic = m.material('engine_plastic', (.03, .03, .033), 0, .55)
 iron, cast, zinc, steel, rubber, black = m.material('iron', (.17, .17, .18), .5, .65), s.cast, s.zinc, s.steel, s.rubber, s.black
-hose, belt = m.material('hose', (.025, .025, .027), 0, .7), m.material('belt', (.018, .018, .018), 0, .8)
+hose = m.material('hose', (.025, .025, .027), 0, .7)
 white = m.material('tank_white', (.72, .73, .68), 0, .5)
 metal = m.material('body_grey', (.3, .32, .345), .3, .5)
 fins = m.material('radiator', (.2, .21, .22), .6, .6)
@@ -28,17 +29,6 @@ def put(name, *pieces, twin=False):
     o = one(name, *pieces)
     group.extend(both(o) if twin else [o])
     return o
-
-
-def block(lo, hi, mat, r=.15, axis='y'):
-    """A box with round corners seen along one axis."""
-    a, b = {'x': (2, 1), 'y': (0, 2), 'z': (0, 1)}[axis]
-    k = 'xyz'.index(axis)
-    return s.prism(s.round_off([(lo[a], lo[b]), (hi[a], lo[b]), (hi[a], hi[b]), (lo[a], hi[b])], r, 6), axis, lo[k], hi[k], mat)
-
-
-def bolts(places, way, size=.07, length=.25):
-    return [s.bolt(p, way, size, length) for p in places]
 
 
 # ---- published sizes: bore 83.0, stroke 83.1 mm
@@ -139,40 +129,11 @@ put('exhaust_heat_shield', m.add('tool', [m.at(*p) for p in shield], [(2 * i, 2 
 PX = RIGHT - .62
 
 
-def pulley(y, z, r, x=PX, w=.24, mat=steel):
-    prof = [(.05, x - w * .3), (r * .55, x - w * .3), (r * .8, x + w * .1), (r * .86, x - w / 2), (r, x - w / 2), (r, x + w / 2), (.05, x + w / 2)]
-    return lathe(prof, y, z, mat, 48)
-
-
-def loop(wheels, x, w=.2, t=.045):
-    """A belt round pulleys given as (y, z, radius), in order, all touched from outside."""
-    pts = np.array([(y + r * math.sin(a), z + r * math.cos(a)) for y, z, r in wheels for a in np.linspace(0, 2 * math.pi, 120)])
-    P = sorted(map(tuple, pts))                              # the outline round all of them
-    turn = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
-    half = []
-    for seq in (P, P[::-1]):
-        h = []
-        for p in seq:
-            while len(h) > 1 and turn(h[-2], h[-1], p) <= 0:
-                h.pop()
-            h.append(p)
-        half += h[:-1]
-    q = np.array(half)
-    c = q.mean(0)
-    d = np.roll(q, -1, 0) - np.roll(q, 1, 0)
-    nrm = np.c_[d[:, 1], -d[:, 0]] / np.linalg.norm(d, axis=1)[:, None]
-    nrm *= np.sign(np.sum(nrm * (q - c), 1))[:, None]
-    e = q + nrm * t
-    k = len(q)
-    vs = [m.at(x + a, *p) for a, src in ((-w / 2, q), (w / 2, q), (w / 2, e), (-w / 2, e)) for p in src]
-    return m.add('tool', vs, [(r * k + i, r * k + (i + 1) % k, ((r + 1) % 4) * k + (i + 1) % k, ((r + 1) % 4) * k + i) for r in range(4) for i in range(k)], belt)
-
-
 CR, ALT, WP, TEN, AIR = (CRANK_Y, Z, .72), (6.35, Z + 1.95, .29), (5.55, Z - .55, .55), (6.35, Z + .35, .34), (4.05, Z + 2.0, .55)
-put('crankshaft_pulley', pulley(*CR), pulley(CR[0], CR[1], .72, PX + .27, .22), s.bolt((PX - .1, CR[0], CR[1]), (-1, 0, 0), .15, .5))
-put('alternator', pulley(*ALT), rod((PX + .15, *ALT[:2]), (PX + .3, *ALT[:2]), .12, zinc, 16), rod((PX + .28, *ALT[:2]), (PX + 1.65, *ALT[:2]), .62, cast, 36), rod((PX + 1.63, *ALT[:2]), (PX + 1.8, *ALT[:2]), .5, black, 32), box((PX + .5, ALT[0] - .9, Z + 1.3), (PX + .8, ALT[0] - .45, Z + 2.1), cast), box((PX + .5, ALT[0] + .35, Z + 1.1), (PX + .8, ALT[0] + .6, Z + 1.9), cast))
-put('coolant_pump', pulley(*WP), rod((PX, *WP[:2]), (RIGHT, *WP[:2]), .3, cast, 28), *bolts([(PX - .06, WP[0] + .22 * math.sin(a), WP[1] + .22 * math.cos(a)) for a in np.radians([90, 210, 330])], (-1, 0, 0), .05, .1))
-put('belt_tensioner', pulley(*TEN, mat=plastic), s.loft('tool', [[(PX + .15 + a, TEN[0] + b - .7 * t, TEN[1] + c - .1 * t) for a, b, c in ((0, -.18, -.18), (.16, -.18, -.18), (.16, .18, .18), (0, .18, .18))] for t in (0, 1)], cast), rod((PX + .1, TEN[0] - .7, TEN[1] - .1), (RIGHT - .3, TEN[0] - .7, TEN[1] - .1), .3, cast, 28), s.bolt((PX - .06, *TEN[:2]), (-1, 0, 0), .1, .2))
+put('crankshaft_pulley', pulley(*CR, PX), pulley(CR[0], CR[1], .72, PX + .27, .22), s.bolt((PX - .1, CR[0], CR[1]), (-1, 0, 0), .15, .5))
+put('alternator', pulley(*ALT, PX), rod((PX + .15, *ALT[:2]), (PX + .3, *ALT[:2]), .12, zinc, 16), rod((PX + .28, *ALT[:2]), (PX + 1.65, *ALT[:2]), .62, cast, 36), rod((PX + 1.63, *ALT[:2]), (PX + 1.8, *ALT[:2]), .5, black, 32), box((PX + .5, ALT[0] - .9, Z + 1.3), (PX + .8, ALT[0] - .45, Z + 2.1), cast), box((PX + .5, ALT[0] + .35, Z + 1.1), (PX + .8, ALT[0] + .6, Z + 1.9), cast))
+put('coolant_pump', pulley(*WP, PX), rod((PX, *WP[:2]), (RIGHT, *WP[:2]), .3, cast, 28), *bolts([(PX - .06, WP[0] + .22 * math.sin(a), WP[1] + .22 * math.cos(a)) for a in np.radians([90, 210, 330])], (-1, 0, 0), .05, .1))
+put('belt_tensioner', pulley(*TEN, PX, mat=plastic), s.loft('tool', [[(PX + .15 + a, TEN[0] + b - .7 * t, TEN[1] + c - .1 * t) for a, b, c in ((0, -.18, -.18), (.16, -.18, -.18), (.16, .18, .18), (0, .18, .18))] for t in (0, 1)], cast), rod((PX + .1, TEN[0] - .7, TEN[1] - .1), (RIGHT - .3, TEN[0] - .7, TEN[1] - .1), .3, cast, 28), s.bolt((PX - .06, *TEN[:2]), (-1, 0, 0), .1, .2))
 put('accessory_belt', loop([CR, WP, TEN, ALT], PX))
 put('ac_compressor', pulley(AIR[0], AIR[1], AIR[2], PX + .27, .22), rod((PX + .4, *AIR[:2]), (PX + 1.0, *AIR[:2]), .5, cast, 32), rod((PX + .95, *AIR[:2]), (PX + 2.1, *AIR[:2]), .55, cast, 32), box((PX + .7, 3.7, Z + 1.3), (PX + 1.9, 4.4, Z + 1.7), cast))
 put('ac_belt', loop([CR, AIR], PX + .27, .18))

@@ -7,4 +7,5 @@ export default [
   { id: 'gmc-sonoma-1995-ext', name: '1995 GMC Sonoma Extended Cab', at: 'cars/gmc-sonoma-1995-ext/', by: ['RivasMario'] },
   { id: 'ram-1500-2023', name: '2023 Ram 1500 Big Horn Crew Cab 4x4', at: 'cars/ram-1500-2023/' },
   { id: 'ford-focus-c-max-2004', name: '2004 Ford Focus C-Max 1.8', at: 'cars/ford-focus-c-max-2004/' },
+  { id: 'honda-civic-2004', name: '2004 Honda Civic 1.6 5-door', at: 'cars/honda-civic-2004/' },
 ];

@@ -87,7 +87,7 @@ The tire size gives the height of the wheel's middle above the ground. It prints
 
 ## 5. Model the parts
 
-Everything here runs from Python, so an agent can do it without opening Blender. `car-src/tools/model.py` makes the first version: it feels the scan from all sides, builds one smooth, symmetric body from it, and adds the wheels.
+Everything here runs from Python, so an agent can do it without opening Blender. `car-src/tools/model.py` makes the first version: it feels the scan from all sides, builds one smooth, symmetric body from it, and adds the wheels. No scan? `car-src/tools/surface.py` cuts a body from tables of its outline, and `car-src/tools/engine.py` has pulleys, belts and bolts: `car-src/honda-civic-2004/` uses both.
 
     pip install bpy                   # it needs one certain Python version. pip finds nothing? See "Requires" on https://pypi.org/project/bpy/
 
